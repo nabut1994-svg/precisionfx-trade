@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PrecisionFX Trade Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Libre+Baskerville:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f8f9fc; --bg-alt: #ffffff; --bg-header: #0b2559;
+    --text: #111827; --text-muted: #6b7280; --text-header: #ffffff;
+    --border: #e5e7eb; --border-focus: #4f46e5;
+    --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --radius: 12px; --radius-lg: 18px;
+    --navy: #0B2559; --gold: #D4AF37; --ok: #16a34a; --bad: #dc2626;
+  }
+  [data-theme="dark"] {
+    --bg: #111827; --bg-alt: #1f2937; --bg-header: #1f2937;
+    --text: #f3f4f6; --text-muted: #9ca3af; --text-header: #f3f4f6;
+    --border: #374151; --border-focus: #6366f1;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 Inter, system-ui, sans-serif; transition: background-color .2s, color .2s; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  header {
+    background: var(--bg-header); color: var(--text-header);
+    border-radius: var(--radius-lg); padding: 22px 24px; margin: 10px 0 16px;
+    box-shadow: var(--shadow-lg);
+    background-image: radial-gradient(900px 300px at 15% -10%, rgba(212,175,55,.1), transparent 60%), linear-gradient(135deg, var(--navy) 0%, #1a2f64 100%);
+  }
+  .brand { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand h1 { margin: 0; font: 700 28px/1.2 "Libre Baskerville", serif; }
+  .brand p { margin: 4px 0 0; color: #dfe5ff; max-width: 680px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button.btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 0; border-radius: 10px; background: var(--gold); color: #101319;
+    padding: 10px 14px; font-weight: 700; cursor: pointer;
+    transition: transform .2s, opacity .2s, background-color .2s;
+  }
+  button.btn:hover { transform: translateY(-2px); }
+  button.btn:active { transform: translateY(0); }
+  button.btn.secondary { background: #ffffff1a; color: #fff; border: 1px solid #ffffff33; }
+  button.btn.warn { background: #fff9e8; color: #7a5a00; border: 1px solid #f1d38a; }
+  .icon-btn { padding: 8px; }
+  .icon-btn svg { width: 20px; height: 20px; }
+  section { background: var(--bg-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin: 16px 0; box-shadow: var(--shadow); }
+  section h2 { margin: 0 0 12px; color: var(--navy); font-size: 18px; }
+  [data-theme="dark"] section h2 { color: var(--gold); }
+  .grid { display: grid; gap: 16px; }
+  @media (min-width: 920px) { .grid.cols-2 { grid-template-columns: 1fr 1fr; } .grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; } .grid.cols-4 { grid-template-columns: repeat(4, 1fr); } }
+  label { font-weight: 600; color: var(--text); display: block; margin-bottom: 6px; }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--bg); color: var(--text);
+    font: inherit; transition: border-color .2s, box-shadow .2s;
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 2px color-mix(in srgb, var(--border-focus) 20%, transparent); }
+  textarea { min-height: 88px; resize: vertical; }
+  .muted { color: var(--text-muted); font-size: 13px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .kpi { background: var(--bg); border: 1px dashed var(--border); border-radius: var(--radius); padding: 12px; }
+  .pass { color: var(--ok); font-weight: 800; }
+  .fail { color: var(--bad); font-weight: 800; }
+  ul.log { list-style: none; padding-left: 0; margin: 8px 0 0; max-height: 200px; overflow-y: auto; }
+  ul.log li { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  ul.log li:first-child { border-top: 1px solid var(--border); }
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid var(--border); padding: 10px; vertical-align: middle; }
+  th { background: var(--bg); text-align: left; }
+  .table-wrap { overflow: auto; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+  .tag-win { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  .tag-loss { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+  .tag-be { background: color-mix(in srgb, var(--navy) 15%, transparent); color: var(--navy); }
+  label.ck-label { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; cursor: pointer; }
+  input[type="checkbox"] { width: auto; height: 1em; accent-color: var(--navy); }
+  /* Toast Notifications */
+  #toastContainer { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+  .toast { padding: 12px 18px; border-radius: 10px; color: #fff; font-weight: 600; box-shadow: var(--shadow-lg); opacity: 0; transform: translateX(100%); animation: slideIn .3s forwards; }
+  .toast.success { background: #28a745; } .toast.error { background: #dc3545; } .toast.info { background: #17a2b8; }
+  @keyframes slideIn { to { opacity: 1; transform: translateX(0); } }
+  /* Dashboard */
+  .stat-card { background: var(--bg); border-radius: var(--radius); padding: 15px; text-align: center; }
+  .stat-card .value { font-size: 24px; font-weight: 800; color: var(--navy); }
+  [data-theme="dark"] .stat-card .value { color: var(--gold); }
+  .stat-card .label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+  @media print { .controls, .no-print { display: none !important; } header { background: #fff; color: #000; border: 1px solid #ccc; } a::after { content: " (" attr(href) ")"; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<div id="toastContainer"></div>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div>
+        <h1 data-i18n="title">PrecisionFX Trade Command Center</h1>
+        <p data-i18n="subtitle">Plan • Execute • Manage • Review — disciplined trading on XAU/USD and USD/JPY with a minimum 1:2.2 R:R.</p>
+      </div>
+      <div class="controls">
+        <button class="btn" onclick="saveCurrentTrade()" data-i18n="save" title="Save Trade">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>
+          Save
+        </button>
+        <button class="btn secondary" onclick="loadTradeFromLocal()" data-i18n="load" title="Load Last">Load last</button>
+        <button class="btn secondary" onclick="clearForm()" data-i18n="clear" title="Clear Form">Clear</button>
+        <button class="btn secondary" onclick="window.print()" data-i18n="print" title="Print">Print</button>
+        <button class="btn warn icon-btn" onclick="toggleTheme()" id="themeBtn" title="Toggle Theme">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M6 .278a.768.768 0 0 1 .08.858 7.208 7.208 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277.527 0 1.04-.055 1.533-.16a.787.787 0 0 1 .81.316.733.733 0 0 1-.031.893A8.349 8.349 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.752.752 0 0 1 6 .278zM4.858 1.311A7.269 7.269 0 0 0 1.025 7.71c0 4.021 3.278 7.277 7.318 7.277a7.316 7.316 0 0 0 5.205-2.162c-.337.042-.68.063-1.029.063-4.61 0-8.343-3.714-8.343-8.29 0-1.167.242-2.278.681-3.286z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="no-print">
+    <h2>Dashboard</h2>
+    <div id="dashboard" class="grid cols-4"></div>
+  </section>
+
+  <section id="preTrade">
+    <h2>Trade Details</h2>
+    <div class="grid cols-3">
+       <div><label data-i18n="tradeId">Trade ID</label><input id="tradeId"></div>
+       <div><label data-i18n="date">Date</label><input id="tradeDate" type="date" onchange="generateTradeId()"></div>
+       <div><label data-i18n="status">Status</label><select id="status"><option>Planned</option><option>Active</option><option>Closed</option></select></div>
+       <div>
+         <label data-i18n="pair">Pair</label>
+         <select id="pair" onchange="onPairChange();calcTrade();generateTradeId();">
+           <option value="XAUUSD">XAU/USD</option><option value="USDJPY">USD/JPY</option><option value="OTHER">Other</option>
+         </select>
+       </div>
+       <div><label data-i18n="setupType">Setup Type</label><select id="setupType"><option>Breakout</option><option>Pullback</option><option>Trendline Retest</option><option>Double Top/Bottom</option><option>Fakeout & Reversal</option></select></div>
+       <div><label data-i18n="bias">Higher TF bias</label><select id="bias"><option>Bullish</option><option>Bearish</option><option>Neutral</option></select></div>
+    </div>
+    <div class="divider"></div>
+    <div class="grid cols-2">
+      <div>
+        <h3 data-i18n="checklist">Checklist</h3>
+        <label class="ck-label"><input type="checkbox" class="ck" onchange="gateApprove()"> <span data-i18n="ck1">Matches approved pattern</span></label>
+        <label class="ck-label"><input type="checkbox" class="ck" onchange="gateApprove()"> <span data-i18n="ck2">HTF bias aligned</span></label>
+        <label class="ck-label"><input type="checkbox" class="ck" onchange="gateApprove()"> <span data-i18n="ck3">≥ 2 confluences</span></label>
+        <label class="ck-label"><input type="checkbox" class="ck" onchange="gateApprove()"> <span data-i18n="ck4">R:R ≥ 1:2.2 confirmed</span></label>
+        <label class="ck-label"><input type="checkbox" class="ck" onchange="gateApprove()"> <span data-i18n="ck5">No high‑impact news in next 30–60 mins</span></label>
+        <label class="ck-label"><input type="checkbox" class="ck" onchange="gateApprove()"> <span data-i18n="ck6">SL beyond structure, TP before major level</span></label>
+        <label class="ck-label"><input type="checkbox" class="ck" onchange="gateApprove()"> <span data-i18n="ck7">Position size calculated via risk rule</span></label>
+        <div class="muted" style="margin-top:8px" data-i18n="approveHint">Approve Trade unlocks only when all criteria pass.</div>
+      </div>
+      <div>
+        <h3 data-i18n="entryRisk">Entry & Risk</h3>
+        <div class="grid cols-2">
+          <div><label data-i18n="entry">Entry</label><input id="entry" type="number" step="0.01" oninput="calcTrade()"></div>
+          <div><label data-i18n="sl">Stop Loss</label><input id="sl" type="number" step="0.01" oninput="calcTrade()"></div>
+          <div><label data-i18n="tp1">Take Profit 1</label><input id="tp1" type="number" step="0.01" oninput="calcTrade()"></div>
+          <div><label data-i18n="tp2">Take Profit 2</label><input id="tp2" type="number" step="0.01" oninput="calcTrade()"></div>
+          <div><label data-i18n="balance">Account Balance ($)</label><input id="balance" type="number" oninput="calcTrade()"></div>
+          <div><label data-i18n="riskPct">Risk %</label><input id="riskPct" type="number" step="0.1" value="1" oninput="calcTrade()"></div>
+          <div><label data-i18n="pipVal">Pip value per 1.00 lot ($/pip)</label><input id="pipValue" type="number" step="0.01" value="1.00" oninput="calcTrade()"></div>
+          <div><label data-i18n="direction">Direction</label><select id="direction" onchange="calcTrade()"><option value="buy">Buy</option><option value="sell">Sell</option></select></div>
+        </div>
+        <div id="calcResults" class="kpi" style="margin-top:16px"></div>
+        <div class="row" style="margin-top:16px"><button id="approveBtn" class="btn" disabled onclick="approveTrade()" data-i18n="approveBtn">Approve trade</button></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid cols-2">
+    <section id="live">
+      <h2 data-i18n="liveTitle">Live Management Log</h2>
+      <div class="row no-print">
+        <button class="btn" onclick="logAction('Move SL to BE')" data-i18n="logBe">Move SL to BE</button>
+        <button class="btn" onclick="logAction('Partial Close at TP1')" data-i18n="logPc">Partial close at TP1</button>
+      </div>
+      <ul id="liveLog" class="log" style="margin-top:12px"></ul>
+    </section>
+
+    <section id="post">
+      <h2 data-i18n="postTitle">Post‑Trade Review</h2>
+      <div class="grid cols-2">
+        <div><label data-i18n="result">Result</label><select id="result" onchange="saveCurrentTrade()"><option value="">--</option><option>Win</option><option>Loss</option><option>Breakeven</option></select></div>
+        <div><label data-i18n="finalRR">Final R:R achieved</label><input id="finalRR" type="number" step="0.01"></div>
+      </div>
+      <label data-i18n="wentWell">What went well</label><textarea id="wentWell"></textarea>
+      <label data-i18n="improve">What to improve</label><textarea id="improve"></textarea>
+    </section>
+  </div>
+
+  <section id="table">
+    <h2 data-i18n="tableTitle">Trade History</h2>
+    <div class="table-wrap" style="margin-top:10px">
+      <table id="tradesTbl">
+        <thead>
+          <tr>
+            <th>Trade ID</th><th>Date</th><th>Pair</th><th>Setup</th><th>Status</th><th>Result</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="muted" style="margin:24px 0; text-align: center;">
+    © <span id="year"></span> PrecisionFX Mentorship • Discipline. Consistency. Results.
+  </footer>
+</div>
+
+<script>
+  // --- UTILITIES & STATE ---
+  const $ = id => document.getElementById(id);
+  const now = () => new Date().toLocaleString();
+  const fmt = (n, d = 2) => Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+  let currentTheme = 'light';
+
+  // --- MODERN UX: TOAST NOTIFICATIONS ---
+  function showToast(message, type = 'info', duration = 3000) {
+    const container = $('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.animation = 'none';
+      toast.style.opacity = '0';
+      setTimeout(() => toast.remove(), 200);
+    }, duration);
+  }
+  
+  function showConfirmation(message, onConfirm) {
+    const container = $('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast info';
+    toast.innerHTML = `<span>${message}</span><div style="margin-top:8px; display:flex; gap:8px;">
+        <button class="btn small confirm-yes">Yes</button>
+        <button class="btn small secondary confirm-no">No</button>
+      </div>`;
+    
+    const closeToast = () => {
+        toast.style.animation = 'none';
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 200);
+    };
+
+    toast.querySelector('.confirm-yes').onclick = () => {
+        onConfirm();
+        closeToast();
+    };
+    toast.querySelector('.confirm-no').onclick = closeToast;
+    
+    container.appendChild(toast);
+  }
+
+  // --- THEME TOGGLE ---
+  function toggleTheme() {
+    currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', currentTheme);
+    localStorage.setItem('pfx_theme', currentTheme);
+  }
+
+  // --- CALCULATIONS & GATING ---
+  function onPairChange() {
+    const pair = $('pair').value;
+    if (pair === 'XAUUSD') $('pipValue').value = '1.00';
+    else if (pair === 'USDJPY') $('pipValue').value = (1000 / (parseFloat($('entry').value) || 145)).toFixed(2);
+  }
+  
+  function calcTrade() {
+    const [entry, sl, tp2, balance, riskPct, pipValue] = ['entry', 'sl', 'tp2', 'balance', 'riskPct', 'pipValue'].map(id => parseFloat($(id).value));
+    if ([entry, sl, tp2, balance, riskPct, pipValue].some(isNaN)) {
+      $('calcResults').innerHTML = '';
+      gateApprove();
+      return;
+    }
+    const slDist = Math.abs(entry - sl);
+    const tp2Dist = Math.abs(tp2 - entry);
+    const rr2 = tp2Dist / (slDist || 1);
+    const riskAmt = balance * (riskPct / 100);
+    const lotSize = slDist === 0 ? 0 : (riskAmt / (slDist * pipValue));
+    const rrCheck = rr2 >= 2.2 ? `<span class="pass">✅ Meets 1:2.2</span>` : `<span class="fail">❌ Below 1:2.2</span>`;
+
+    $('calcResults').innerHTML = `
+      <div><strong>Risk/Reward:</strong> ${fmt(rr2)}R ${rrCheck}</div>
+      <div><strong>Risk Amount:</strong> $${fmt(riskAmt)}</div>
+      <div><strong>Calculated Lot Size:</strong> ${fmt(lotSize, 3)}</div>`;
+    gateApprove();
+  }
+
+  function gateApprove() {
+    const allChecked = Array.from(document.querySelectorAll('.ck')).every(c => c.checked);
+    const required = ['tradeId', 'tradeDate', 'entry', 'sl', 'tp2', 'balance', 'riskPct'].every(id => $(id).value.trim() !== '');
+    const rrOk = (Math.abs(parseFloat($('tp2').value) - parseFloat($('entry').value))) / (Math.abs(parseFloat($('entry').value) - parseFloat($('sl').value)) || 1) >= 2.2;
+    $('approveBtn').disabled = !(allChecked && required && rrOk);
+  }
+
+  function approveTrade() {
+    $('status').value = 'Active';
+    logAction('Trade approved & set to Active');
+    saveCurrentTrade();
+    $('live').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // --- DATA & LOGGING ---
+  function logAction(text) {
+    const li = document.createElement('li');
+    li.innerHTML = `<strong>${now()}</strong> — ${text}`;
+    $('liveLog').prepend(li);
+    saveCurrentTrade(true); // silent save
+  }
+  
+  function collectTrade() {
+    const fields = ['tradeId', 'tradeDate', 'status', 'pair', 'setupType', 'bias', 'entry', 'sl', 'tp1', 'tp2', 'balance', 'riskPct', 'pipValue', 'direction', 'result', 'finalRR', 'wentWell', 'improve'];
+    const data = {};
+    fields.forEach(id => data[id] = $(id).value);
+    data.log = Array.from($('liveLog').querySelectorAll('li')).map(li => li.innerText).join(' || ');
+    return data;
+  }
+  
+  function getAllTrades() {
+    try { return JSON.parse(localStorage.getItem('pfx_trades') || '[]'); } catch (e) { return []; }
+  }
+  
+  function setAllTrades(arr) {
+    localStorage.setItem('pfx_trades', JSON.stringify(arr));
+    renderDashboard();
+  }
+
+  function saveCurrentTrade(silent = false) {
+    const d = collectTrade();
+    if (!d.tradeId) {
+      if (!silent) showToast("Please enter a Trade ID before saving.", 'error');
+      return;
+    }
+    localStorage.setItem('pfx_last', JSON.stringify(d));
+    let all = getAllTrades();
+    const i = all.findIndex(x => x.tradeId === d.tradeId);
+    if (i >= 0) all[i] = d;
+    else all.push(d);
+    setAllTrades(all);
+    renderTable();
+    if (!silent) showToast(`Trade "${d.tradeId}" saved successfully!`, 'success');
+  }
+  
+  function loadTrade(trade) {
+      const fields = ['tradeId', 'tradeDate', 'status', 'pair', 'setupType', 'bias', 'entry', 'sl', 'tp1', 'tp2', 'balance', 'riskPct', 'pipValue', 'direction', 'result', 'finalRR', 'wentWell', 'improve'];
+      fields.forEach(k => { if (trade[k] !== undefined && $(k)) $(k).value = trade[k]; });
+      
+      $('liveLog').innerHTML = '';
+      if (trade.log) {
+          trade.log.split(' || ').reverse().forEach(item => {
+              if (item.trim()) {
+                  const li = document.createElement('li');
+                  li.innerText = item;
+                  $('liveLog').appendChild(li);
+              }
+          });
+      }
+      document.querySelectorAll('.ck').forEach(c => c.checked = false);
+      calcTrade();
+      gateApprove();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function loadTradeFromLocal() {
+    const raw = localStorage.getItem('pfx_last');
+    if (!raw) return;
+    loadTrade(JSON.parse(raw));
+    showToast('Loaded last saved trade.', 'info');
+  }
+
+  function deleteTradeById(id) {
+    showConfirmation(`Delete trade ${id}?`, () => {
+        let all = getAllTrades();
+        const filtered = all.filter(t => t.tradeId !== id);
+        setAllTrades(filtered);
+        renderTable();
+        showToast(`Trade ${id} deleted.`, 'info');
+    });
+  }
+
+  function generateTradeId() {
+    const date = $('tradeDate').value;
+    const pair = $('pair').value;
+    if (!date || !pair) return;
+
+    const all = getAllTrades();
+    const prefix = `${date}-${pair}-`;
+    const relevant = all.filter(t => t.tradeId.startsWith(prefix));
+    const nextSeq = relevant.length + 1;
+    $('tradeId').value = `${prefix}${String(nextSeq).padStart(2, '0')}`;
+  }
+  
+  function clearForm() {
+    const form = document.querySelector('.wrap');
+    form.querySelectorAll('input, select, textarea').forEach(el => {
+        if (el.type === 'checkbox') el.checked = false;
+        else if (['riskPct', 'pipValue'].includes(el.id)) {} // keep defaults
+        else el.value = '';
+    });
+    // Reset defaults
+    $('status').value = 'Planned'; $('pair').value = 'XAUUSD';
+    $('setupType').value = 'Breakout'; $('bias').value = 'Bullish';
+    $('direction').value = 'buy'; $('riskPct').value = '1'; $('pipValue').value = '1.00';
+    $('liveLog').innerHTML = ''; $('calcResults').innerHTML = '';
+    setDefaultDate();
+    generateTradeId();
+    gateApprove();
+  }
+
+  // --- RENDERING ---
+  function renderDashboard() {
+    const trades = getAllTrades().filter(t => t.status === 'Closed' && t.result);
+    const wins = trades.filter(t => t.result === 'Win').length;
+    const total = trades.length;
+    const winRate = total > 0 ? (wins / total) * 100 : 0;
+    const totalRR = trades.reduce((acc, t) => acc + (parseFloat(t.finalRR) || 0), 0);
+
+    $('dashboard').innerHTML = `
+      <div class="stat-card"><div class="value">${fmt(winRate, 1)}%</div><div class="label">Win Rate</div></div>
+      <div class="stat-card"><div class="value">${fmt(totalRR, 2)}R</div><div class="label">Total R:R Achieved</div></div>
+      <div class="stat-card"><div class="value">${total}</div><div class="label">Total Closed Trades</div></div>
+      <div class="stat-card"><div class="value">${getAllTrades().length}</div><div class="label">All Trades</div></div>
+    `;
+  }
+
+  function renderTable() {
+    const tbody = $('tradesTbl').querySelector('tbody');
+    tbody.innerHTML = '';
+    const all = getAllTrades().sort((a, b) => (b.tradeDate + b.tradeId).localeCompare(a.tradeDate + a.tradeId));
+    
+    all.forEach(t => {
+      const resClass = t.result === 'Win' ? 'tag-win' : (t.result === 'Loss' ? 'tag-loss' : (t.result === 'Breakeven' ? 'tag-be' : ''));
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${t.tradeId || ''}</td>
+        <td>${t.tradeDate || ''}</td>
+        <td>${t.pair || ''}</td>
+        <td>${t.setupType || ''}</td>
+        <td>${t.status || ''}</td>
+        <td><span class="badge ${resClass}">${t.result || '--'}</span></td>
+        <td class="no-print">
+            <button class="btn small" onclick="loadTradeById('${t.tradeId}')">Load</button>
+            <button class="btn small warn" onclick="deleteTradeById('${t.tradeId}')">Delete</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // --- INITIALIZATION ---
+  function setDefaultDate() {
+    $('tradeDate').valueAsDate = new Date();
+  }
+  
+  function loadTradeById(id) {
+    const trade = getAllTrades().find(t => t.tradeId === id);
+    if(trade) loadTrade(trade);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    setDefaultDate();
+    $('year').textContent = new Date().getFullYear();
+    const savedTheme = localStorage.getItem('pfx_theme') || 'light';
+    currentTheme = savedTheme;
+    document.documentElement.setAttribute('data-theme', currentTheme);
+    renderTable();
+    renderDashboard();
+    generateTradeId();
+  });
+</script>
+</body>
+</html>
